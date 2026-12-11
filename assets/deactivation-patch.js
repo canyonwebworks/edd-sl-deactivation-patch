@@ -14,6 +14,7 @@
 		}
 		statusDiv.textContent = text; // textContent, not innerHTML: no injection risk
 		statusDiv.style.display = 'block';
+		statusDiv.classList.remove('alert-success', 'alert-danger', 'alert-error');
 		statusDiv.classList.add('alert-' + type);
 		statusDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 	}
@@ -100,7 +101,7 @@
 						// Page refreshes, which is why we are using sessions to display feedback
 						window.location.reload();
 					} else if (result.data && result.data.code === 'rest_cookie_invalid_nonce') {
-						showMessage( 'Your session appears to be cached or expired. Please reload the page and try again.', 'error' );
+						showMessage( 'Your session appears to be cached or expired. Please reload the page and try again.', 'danger' );
 					} else {
 						var msg = result.data.message || 'Deactivation failed. Please contact support.';
 						showMessage( msg, 'danger' );

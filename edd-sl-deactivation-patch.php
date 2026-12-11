@@ -4,7 +4,7 @@
  * Description: Intercepts "Deactivate Site" links on the front end and processes them via a REST endpoint instead of EDD's init-based edd_action dispatcher, which fails, maybe when page caching prevents the request from reaching PHP.
  * Version: 1.0.0
  * Author: Canyon Webworks
- * AuthorURI: https://canyonwebworks.com
+ * Author URI: https://canyonwebworks.com
  *
  * Deactivation Patch
  * Copyright: (c) 2022-2026 Canyon Webworks
@@ -39,8 +39,8 @@ function deactivation_patch_enqueue_scripts(): void {
 
 	global $post;
 
-	if ( $post->ID && intval( edd_get_option( 'purchase_history_page' ) ) === $post->ID ) {
-		wp_enqueue_script( 'sl-deactivation', get_stylesheet_directory_uri() . '/assets/deactivation-patch.js', [ 'wp-dom-ready' ], '1.0.0', true );
+	if ( isset( $post->ID ) && intval( edd_get_option( 'purchase_history_page' ) ) === $post->ID ) {
+		wp_enqueue_script( 'sl-deactivation', 'assets/deactivation-patch.js', [ 'wp-dom-ready' ], '1.0.0', true );
 		wp_localize_script( 'sl-deactivation', 'slVars', [
 			'url' => esc_url_raw( rest_url( 'v1/edd/sl/deactivation/patch' ) ),
 			'nonce' => wp_create_nonce( 'wp_rest' )
@@ -62,8 +62,17 @@ add_action( 'wp_enqueue_scripts', 'deactivation_patch_enqueue_scripts', 11 );
  */
 function deactivation_patch_edd_sl_license_sites_row_end( $license_id ): void {
 
-	echo wp_kses( apply_filters( 'edd_sl_deactivation_patch_div', '<div class="my-3 p-4 alert" id="deactivation-status-msg" role="alert" aria-live="polite" style="display:none;"></div>', $license_id ), array( 'div' => [], 'p' => [], 'span' => [], 'br' => [], 'em' => [], 'strong' => [] ) );
+	$html = apply_filters( 'edd_sl_deactivation_patch_div', '<div class="my-3 p-4 alert" id="deactivation-status-msg" role="alert" aria-live="polite" style="display:none;"></div>', $license_id );
 
+	echo wp_kses( $html, [
+		'div' => [
+			'class'     => [],
+			'id'        => [],
+			'style'     => [],
+			'role'      => [],
+			'aria-live' => [],
+		],
+	] );
 }
 add_action( 'edd_sl_license_sites_row_end', 'deactivation_patch_edd_sl_license_sites_row_end' );
 
@@ -117,7 +126,7 @@ function deactivation_patch_rest_worker( WP_REST_Request $request ) {
 		return new WP_Error(
 			'invalid_license',
 			__( 'Invalid license specified.', 'edd_sl' ),
-			array( 'status' => 404 )
+			[ 'status' => 404 ]
 		);
 	}
 
@@ -125,7 +134,7 @@ function deactivation_patch_rest_worker( WP_REST_Request $request ) {
 		return new WP_Error(
 			'forbidden',
 			__( 'You are not allowed to manage this license.', 'edd_sl' ),
-			array( 'status' => 403 )
+			[ 'status' => 403 ]
 		);
 	}
 
@@ -135,18 +144,17 @@ function deactivation_patch_rest_worker( WP_REST_Request $request ) {
 		return new WP_Error(
 			'invalid_site',
 			__( 'No site specified for deactivation.', 'edd_sl' ),
-			array( 'status' => 400 )
+			[ 'status' => 400 ]
 		);
 	}
 
 	$removed = $license->remove_site( $site_id );
 
-	if ( false === $removed ) {
-		return rest_ensure_response( [
-			'success' => true,
-			'message' => __( 'That site could not be deactivated. It may already be removed or belong to a different license.', 'edd_sl' )
-		] );
-	}
+	return new WP_Error(
+		'remove_site_failed',
+		__( 'That site could not be deactivated. It may already be removed or belong to a different license.', 'edd_sl' ),
+		[ 'status' => 400 ]
+	);
 
 	return rest_ensure_response( [
 		'success' => true,
