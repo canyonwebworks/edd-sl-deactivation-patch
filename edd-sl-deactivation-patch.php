@@ -150,11 +150,13 @@ function deactivation_patch_rest_worker( WP_REST_Request $request ) {
 
 	$removed = $license->remove_site( $site_id );
 
-	return new WP_Error(
-		'remove_site_failed',
-		__( 'That site could not be deactivated. It may already be removed or belong to a different license.', 'edd_sl' ),
-		[ 'status' => 400 ]
-	);
+	if ( ! $removed ) {
+		return new WP_Error(
+			'remove_site_failed',
+			__( 'That site could not be deactivated. It may already be removed or belong to a different license.', 'edd_sl' ),
+			[ 'status' => 400 ]
+		);
+	}
 
 	return rest_ensure_response( [
 		'success' => true,
